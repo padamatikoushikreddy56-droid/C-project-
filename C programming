@@ -1,0 +1,224 @@
+#include <stdio.h>
+#include <string.h>
+
+#define MAX_ITEMS 50
+#define TAX_RATE 0.10
+
+// Date Structure
+struct Date {
+    int day;
+    int month;
+    int year;
+};
+
+// Customer Structure
+struct Customer {
+    char name[100];
+    char phone[20];
+    char address[200];
+};
+
+// Line Item Structure
+struct LineItem {
+    char itemName[100];
+    int quantity;
+    double unitPrice;
+};
+
+// Order Structure with Nested Structures
+struct Order {
+    int orderID;
+    struct Date date;
+    struct Customer customer;
+    struct LineItem items[MAX_ITEMS];
+    int itemCount;
+};
+
+// Calculate Line Total
+double calculateLineTotal(struct LineItem *item) {
+    return item->quantity * item->unitPrice;
+}
+
+// Calculate Subtotal
+double calculateSubtotal(struct Order *order) {
+    double subtotal = 0;
+
+    for (int i = 0; i < order->itemCount; i++) {
+        subtotal += calculateLineTotal(&order->items[i]);
+    }
+
+    return subtotal;
+}
+
+// Export Invoice to Text File
+void exportInvoice(struct Order *order) {
+
+    FILE *fp = fopen("invoice.txt", "w");
+
+    if (fp == NULL) {
+        printf("Error creating invoice file!\n");
+        return;
+    }
+
+    double subtotal = calculateSubtotal(order);
+    double tax = subtotal * TAX_RATE;
+    double grandTotal = subtotal + tax;
+
+    fprintf(fp, "\n========================================\n");
+    fprintf(fp, "             CUSTOMER INVOICE\n");
+    fprintf(fp, "========================================\n");
+
+    fprintf(fp, "Order ID: %d\n", order->orderID);
+
+    fprintf(fp, "Date: %02d/%02d/%04d\n",
+            order->date.day,
+            order->date.month,
+            order->date.year);
+
+    fprintf(fp, "\nCUSTOMER INFORMATION\n");
+    fprintf(fp, "Name: %s\n", order->customer.name);
+    fprintf(fp, "Phone: %s\n", order->customer.phone);
+    fprintf(fp, "Address: %s\n", order->customer.address);
+
+    fprintf(fp, "\nLINE ITEMS\n");
+    fprintf(fp, "----------------------------------------\n");
+
+    fprintf(fp, "%-20s %8s %12s %12s\n",
+            "Item", "Quantity", "Unit Price", "Total");
+
+    for (int i = 0; i < order->itemCount; i++) {
+
+        struct LineItem *item = &order->items[i];
+
+        fprintf(fp, "%-20s %8d %12.2f %12.2f\n",
+                item->itemName,
+                item->quantity,
+                item->unitPrice,
+                calculateLineTotal(item));
+    }
+
+    fprintf(fp, "----------------------------------------\n");
+    fprintf(fp, "Subtotal: %.2f\n", subtotal);
+    fprintf(fp, "Tax (10%%): %.2f\n", tax);
+    fprintf(fp, "Grand Total: %.2f\n", grandTotal);
+
+    fprintf(fp, "========================================\n");
+    fprintf(fp, "       THANK YOU FOR YOUR ORDER!\n");
+
+    fclose(fp);
+
+    printf("\nInvoice exported successfully to invoice.txt\n");
+}
+
+// Main Function
+int main() {
+
+    struct Order order;
+    struct Order *ptr = &order;
+
+    printf("\n====================================\n");
+    printf("    ORDER & LINE-ITEM INVOICE SYSTEM\n");
+    printf("====================================\n");
+
+    // Order Details
+    printf("\nEnter Order ID: ");
+    scanf("%d", &ptr->orderID);
+
+    printf("Enter Date (DD MM YYYY): ");
+    scanf("%d %d %d",
+          &ptr->date.day,
+          &ptr->date.month,
+          &ptr->date.year);
+
+    // Customer Details
+    printf("\nCUSTOMER INFORMATION\n");
+
+    printf("Enter Customer Name: ");
+    scanf(" %99[^\n]", ptr->customer.name);
+
+    printf("Enter Phone Number: ");
+    scanf(" %19[^\n]", ptr->customer.phone);
+
+    printf("Enter Address: ");
+    scanf(" %199[^\n]", ptr->customer.address);
+
+    // Number of Items
+    do {
+        printf("\nEnter Number of Items (1-%d): ", MAX_ITEMS);
+        scanf("%d", &ptr->itemCount);
+
+        if (ptr->itemCount < 1 || ptr->itemCount > MAX_ITEMS) {
+            printf("Invalid number of items!\n");
+        }
+
+    } while (ptr->itemCount < 1 ||
+             ptr->itemCount > MAX_ITEMS);
+
+    // Input Item Details
+    for (int i = 0; i < ptr->itemCount; i++) {
+
+        printf("\nEnter Details of Item %d\n", i + 1);
+
+        printf("Enter Item Name: ");
+        scanf(" %99[^\n]", ptr->items[i].itemName);
+
+        do {
+            printf("Enter Quantity: ");
+            scanf("%d", &ptr->items[i].quantity);
+
+            if (ptr->items[i].quantity <= 0) {
+                printf("Quantity must be positive!\n");
+            }
+
+        } while (ptr->items[i].quantity <= 0);
+
+        do {
+            printf("Enter Unit Price: ");
+            scanf("%lf", &ptr->items[i].unitPrice);
+
+            if (ptr->items[i].unitPrice < 0) {
+                printf("Price cannot be negative!\n");
+            }
+
+        } while (ptr->items[i].unitPrice < 0);
+    }
+
+    // Calculate Invoice
+    double subtotal = calculateSubtotal(ptr);
+    double tax = subtotal * TAX_RATE;
+    double grandTotal = subtotal + tax;
+
+    // Display Invoice
+    printf("\n====================================\n");
+    printf("          INVOICE SUMMARY\n");
+    printf("====================================\n");
+
+    printf("Order ID: %d\n", ptr->orderID);
+    printf("Customer: %s\n", ptr->customer.name);
+
+    printf("\n%-20s %8s %12s\n",
+           "Item", "Quantity", "Total");
+
+    printf("------------------------------------\n");
+
+    for (int i = 0; i < ptr->itemCount; i++) {
+
+        printf("%-20s %8d %12.2f\n",
+               ptr->items[i].itemName,
+               ptr->items[i].quantity,
+               calculateLineTotal(&ptr->items[i]));
+    }
+
+    printf("------------------------------------\n");
+
+    printf("Subtotal: %.2f\n", subtotal);
+    printf("Tax (10%%): %.2f\n", tax);
+    printf("Grand Total: %.2f\n", grandTotal);
+
+    printf("====================================\n");
+
+    // Export Invoice
+    exportInvoice(ptr);
+
+    return 0;
+}
